@@ -22,8 +22,11 @@ postman_collection.json
 
 Requires Python 3.10+ and a local PostgreSQL server.
 
+### macOS / Linux
+
 ```bash
-# 1. Install and start PostgreSQL (macOS / Homebrew example)
+# 1. Install and start PostgreSQL (macOS / Homebrew example;
+#    on Ubuntu/Debian: sudo apt install postgresql && sudo -u postgres psql ...)
 brew install postgresql@16
 brew services start postgresql@16
 
@@ -45,8 +48,60 @@ python manage.py createsuperuser   # optional, for /admin/
 python manage.py runserver
 ```
 
+### Windows (PowerShell)
+
+```powershell
+# 1. Install PostgreSQL 16. Either use winget, or the installer from
+#    https://www.postgresql.org/download/windows/ . The installer asks for a
+#    password for the "postgres" superuser and runs PostgreSQL as a Windows
+#    service that starts automatically.
+winget install -e --id PostgreSQL.PostgreSQL.16
+
+# Make psql available in this terminal (adjust the version folder if different)
+$env:Path += ";C:\Program Files\PostgreSQL\16\bin"
+
+# 2. Create the database and a user (enter the postgres superuser password when asked)
+psql -U postgres -c "CREATE USER healthcare WITH PASSWORD 'change-me' CREATEDB;"
+psql -U postgres -c "CREATE DATABASE healthcare OWNER healthcare;"
+
+# 3. Python environment
+py -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+
+# 4. Configuration
+Copy-Item .env.example .env   # then set DJANGO_SECRET_KEY and POSTGRES_PASSWORD
+notepad .env
+
+# 5. Database schema and run
+python manage.py migrate
+python manage.py createsuperuser   # optional, for /admin/
+python manage.py runserver
+```
+
+If PowerShell refuses to run `Activate.ps1` ("running scripts is disabled"), allow local
+scripts for your user once, then activate again:
+
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+```
+
+Using **Command Prompt (cmd.exe)** instead of PowerShell, the differences are:
+
+```bat
+set PATH=%PATH%;C:\Program Files\PostgreSQL\16\bin
+.venv\Scripts\activate.bat
+copy .env.example .env
+```
+
+To check the PostgreSQL service is running: `Get-Service postgresql*` (PowerShell), and
+`Start-Service postgresql-x64-16` to start it if it is stopped.
+
+### Secret key
+
 Generate a secret key with:
 `python -c "import secrets; print(secrets.token_urlsafe(50))"`
+(on Windows `py -c ...` works too).
 
 ### Environment variables
 
